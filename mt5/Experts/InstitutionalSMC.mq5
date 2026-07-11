@@ -6,6 +6,7 @@
 #property strict
 
 #include <Trade/Trade.mqh>
+#include "../Include/MarketData.mqh"
 
 CTrade Trade;
 
@@ -24,10 +25,10 @@ input int BarsToLoad = 300;
 datetime LastBarTime = 0;
 
 //=============================
-// Market Data
+// Objects
 //=============================
 
-MqlRates PriceData[];
+CMarketData Market;
 
 //=============================
 // Initialization
@@ -58,24 +59,7 @@ void OnTick()
    DetectNewBar();
 }
 
-//=============================
-// Update Market Data
-//=============================
 
-bool UpdateMarketData()
-{
-   ArraySetAsSeries(PriceData, true);
-
-   int copied = CopyRates(_Symbol, _Period, 0, BarsToLoad, PriceData);
-
-   if(copied <= 0)
-   {
-      Print("Failed to load market data.");
-      return false;
-   }
-
-   return true;
-}
 
 
 //=============================
@@ -90,13 +74,13 @@ void DetectNewBar()
    {
       LastBarTime = currentBar;
       
-      if(!UpdateMarketData())
-      return;
+      if(!Market.Update(BarsToLoad))
+        return;
       
-      double open  = PriceData[1].open;
-      double high  = PriceData[1].high;
-      double low   = PriceData[1].low;
-      double close = PriceData[1].close;
+      double open = Market.Open(1);
+      double high = Market.High(1);
+      double low = Market.Low(1);
+      double close = Market.Close(1);
       Print("-----------------------");
       Print("Last Closed Candle");
       Print("Open : ",open);
@@ -112,17 +96,17 @@ void DetectNewBar()
 //=============================
 void DetectFVG()
 {
-   if(ArraySize(PriceData) < 4)
-   return;
+   if(Market.Bars() < 4)
+    return;
    
-   double high3 = PriceData[3].high;
-   double low3  = PriceData[3].low;
+   double high3 = Market.High(3);
+   double low3 = Market.Low(3);
    
-   double high2 = PriceData[2].high;
-   double low2  = PriceData[2].low;
-   
-   double high1 = PriceData[1].high;
-   double low1  = PriceData[1].low;
+   double high2 = Market.High(2);
+   double low2  = Market.Low(2);
+
+   double high1 = Market.High(1);
+   double low1  = Market.Low(1);
    
    // Bullish FVG   
    double gapSize = (low1 - high3) / _Point;
