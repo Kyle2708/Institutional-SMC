@@ -29,6 +29,8 @@ public:
 
    datetime Time(int shift);
 
+   double Point();
+
    int Bars();
 };
 
@@ -113,6 +115,11 @@ datetime CMarketData::Time(int shift)
 int CMarketData::Bars()
 {
    return ArraySize(m_rates);
+}
+
+double CMarketData::Point()
+{
+   return _Point;
 }
 
 #endif

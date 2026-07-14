@@ -1,6 +1,6 @@
 # Institutional-SMC
 
-An institutional-grade Smart Money Concepts (SMC) trading system for MetaTrader 5.
+An institutional-grade Smart Money Concepts (SMC) trading system for MetaTrader 5. 1
 
 ## Project Goals
 

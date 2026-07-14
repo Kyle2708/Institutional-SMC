@@ -7,6 +7,7 @@
 
 #include <Trade/Trade.mqh>
 #include "../Include/MarketData.mqh"
+#include "../Engines/CFVGDetector.mqh"
 
 CTrade Trade;
 
@@ -17,6 +18,7 @@ CTrade Trade;
 input double RiskPercent = 1.0;
 input double MinGapPips = 3.0;
 input int BarsToLoad = 300;
+input int ScanBars = 100;
 
 //=============================
 // Global Variables
@@ -29,6 +31,7 @@ datetime LastBarTime = 0;
 //=============================
 
 CMarketData Market;
+CFVGDetector FVGDetector(Market, MinGapPips, ScanBars);
 
 //=============================
 // Initialization
@@ -37,7 +40,7 @@ CMarketData Market;
 int OnInit()
 {
    Print("SMC FVG EA Started");
-
+   Print("Workflow Test");
    return(INIT_SUCCEEDED);
 }
 
@@ -68,63 +71,33 @@ void OnTick()
 
 void DetectNewBar()
 {
-   datetime currentBar = iTime(_Symbol,_Period,0);
+   datetime currentBar = iTime(_Symbol,_Period,0);   
 
    if(currentBar != LastBarTime)
    {
       LastBarTime = currentBar;
       
       if(!Market.Update(BarsToLoad))
-        return;
+        return;      
       
-      double open = Market.Open(1);
-      double high = Market.High(1);
-      double low = Market.Low(1);
-      double close = Market.Close(1);
       Print("-----------------------");
       Print("Last Closed Candle");
-      Print("Open : ",open);
-      Print("High : ",high);
-      Print("Low  : ",low);
-      Print("Close: ",close);
-      DetectFVG();
-   }
-}
+      Print("Open : ", Market.Open(1));
+      Print("High : ", Market.High(1));
+      Print("Low  : ", Market.Low(1));
+      Print("Close: ", Market.Close(1));
+      
 
-//=============================
-// Detect FVG()
-//=============================
-void DetectFVG()
-{
-   if(Market.Bars() < 4)
-    return;
-   
-   double high3 = Market.High(3);
-   double low3 = Market.Low(3);
-   
-   double high2 = Market.High(2);
-   double low2  = Market.Low(2);
+      SFVG gap;
 
-   double high1 = Market.High(1);
-   double low1  = Market.Low(1);
-   
-   // Bullish FVG   
-   double gapSize = (low1 - high3) / _Point;
-   if(high3 < low1 && gapSize >= MinGapPips)
-   {     
-      Print("=================================");
-      Print("Bullish FVG Found");
-      Print("Gap Top    : ", DoubleToString(low1, _Digits));
-      Print("Gap Bottom : ", DoubleToString(high3, _Digits));
-   }
-   
-   // Bearish FVG 
-   gapSize = (low3 - high1) / _Point;  
-   if(low3 > high1 && gapSize >= MinGapPips)
-   {   
-      Print("=================================");
-      Print("Bearish FVG Found");
-      Print("Gap Top    : ", DoubleToString(low3, _Digits));
-      Print("Gap Bottom : ", DoubleToString(high1, _Digits));      
+      if(FVGDetector.FindLatest(gap))
+      {
+         Print("==============================");
+         Print(gap.bullish ? "Bullish FVG" : "Bearish FVG");
+         Print("Top    : ", gap.top);
+         Print("Bottom : ", gap.bottom);
+         Print("Size : ", DoubleToString(gap.size, 1), " points");
+      }
    }   
 }
+
